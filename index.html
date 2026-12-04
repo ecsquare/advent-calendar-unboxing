@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unbox December</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Shrikhand&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --spruce: #1f4536; --spruce-dk: #163328; --spruce-lt: #2a5a47;
+    --red: #c0262f; --red-dk: #8f1a22; --gold: #e8b04b; --gold-dk: #b9852a;
+    --paper: #fbf6ec; --ink: #2b1a12;
+    /* calendar-internal colours (unchanged) */
+    --green: #2e6b4f; --kraft: #dcb98c; --kraft-dk: #b89064; --cream: #fffaf0;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--spruce-dk); overscroll-behavior: none; font-size: clamp(17px, 0.45vw + 12px, 20px); }
+  /* the page is the wrapping paper the box sits on */
+  body {
+    margin: 0; min-height: 100vh; color: var(--paper); font: 400 1rem/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M24 14l2.4 7.6L34 24l-7.6 2.4L24 34l-2.4-7.6L14 24l7.6-2.4z' fill='%23e8b04b' fill-opacity='.2'/%3E%3Cpath d='M72 58v22M72 64l6-5M72 64l-6-5M72 71l6-5M72 71l-6-5' stroke='%23fbf6ec' stroke-opacity='.13' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='70' cy='22' r='1.8' fill='%23fbf6ec' fill-opacity='.18'/%3E%3Ccircle cx='22' cy='74' r='1.8' fill='%23fbf6ec' fill-opacity='.18'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 0%, var(--spruce-lt), var(--spruce) 60%, var(--spruce-dk));
+    background-attachment: fixed;
+  }
+  main { padding: 22px clamp(16px, 2.4vw, 40px) 28px; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  /* ---------- header: title left, your stats right ---------- */
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; margin-bottom: 58px; }
+  h1 { font: 400 clamp(2.4rem, 5vw, 3.9rem)/1 Shrikhand, serif; margin: 0; color: var(--paper); text-shadow: 3px 3px 0 var(--red), 6px 6px 0 #0003; }
+  .tagline { margin: 10px 0 0; font-size: 1.15rem; opacity: .85; max-width: 50ch; }
+  /* sign-in screens: everything centred over the small box */
+  body:not([data-screen=calendar]) .top { justify-content: center; text-align: center; }
+  body:not([data-screen=calendar]) .tagline { margin-inline: auto; }
+
+  /* your player card: who you are, progress, points, menu */
+  .player {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px;
+    width: min(100%, 520px); padding: 12px; border-radius: 18px;
+    background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 #0000002e, 0 14px 30px -14px #0008;
+  }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: var(--paper); font: 400 1.6rem/1 Shrikhand, serif; box-shadow: inset 0 -3px 0 #0003; }
+  .pname { display: block; font-weight: 800; font-size: 1.15rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .progress { height: 8px; margin: 6px 0 4px; border-radius: 999px; background: #2b1a1218; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--green), #3f9a70); transition: width .6s ease; }
+  .psub { display: block; font-size: .9rem; opacity: .7; }
+  .psub b { font-variant-numeric: tabular-nums; }
+  .ppoints { display: grid; place-items: center; min-width: 74px; padding: 6px 10px; border-radius: 12px; background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-dk); }
+  .ppoints b { font: 400 1.6rem/1 Shrikhand, serif; font-variant-numeric: tabular-nums; }
+  .ppoints span { font-size: .8rem; font-weight: 600; }
+  .out { align-self: stretch; padding: 0 16px; border-radius: 12px; border: 2px solid #2b1a1226; background: transparent; color: var(--ink); font-weight: 700; white-space: nowrap; }
+  .out:hover { background: #fff; border-color: var(--red); color: var(--red); }
+
+  /* ---------- the gift box ---------- */
+  .box {
+    position: relative; background: var(--red); border-radius: 18px; padding: 30px;
+    box-shadow: 0 3px 0 var(--red-dk), 0 30px 50px -18px #000a, inset 0 0 0 4px #ffffff18;
+  }
+  .box::before, .box::after { content: ""; position: absolute; background: linear-gradient(90deg, var(--gold-dk), var(--gold) 30%, #f6d58c 50%, var(--gold) 70%, var(--gold-dk)); }
+  .box::before { left: calc(50% - 14px); width: 28px; top: 0; bottom: 0; }
+  .box::after { top: calc(50% - 14px); height: 28px; left: 0; right: 0; background: linear-gradient(180deg, var(--gold-dk), var(--gold) 30%, #f6d58c 50%, var(--gold) 70%, var(--gold-dk)); }
+  .bow { position: absolute; top: -50px; left: 50%; transform: translateX(-50%); font-size: 72px; line-height: 1; z-index: 3; filter: drop-shadow(0 4px 4px #0003); }
+  .lights { position: absolute; top: 8px; left: 24px; right: 24px; height: 10px; display: flex; justify-content: space-between; z-index: 2; pointer-events: none; }
+  .lights i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px 2px var(--c); animation: twinkle 1.6s infinite alternate; }
+  .lights i:nth-child(odd) { animation-delay: .8s; }
+  @keyframes twinkle { to { opacity: .35; box-shadow: none; } }
+  .box > :not(.bow):not(.lights) { position: relative; z-index: 1; }
+
+  /* ---------- sign-in / waiting: a tag tied to a small box ---------- */
+  body[data-screen=auth] main { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
+  body[data-screen=auth] .top { margin-bottom: 70px; }
+  .tag { width: 100%; max-width: 620px; margin: 0 auto; padding: 40px; color: var(--ink); }
+  .tag .card { background: var(--paper); border-radius: 16px; padding: clamp(26px, 4vw, 44px); box-shadow: 0 6px 0 #0000001a; }
+  .card h2 { font: 400 clamp(2rem, 4vw, 2.6rem)/1.1 Shrikhand, serif; margin: 0 0 10px; color: var(--red); }
+  .card p { margin: 0 0 6px; font-size: 1.1rem; }
+  label { display: block; font-weight: 700; font-size: 1.05rem; margin: 22px 0 7px; }
+  .hint-sm { font-weight: 400; opacity: .65; }
+  input { width: 100%; padding: 16px 18px; border-radius: 12px; border: 2px solid #2b1a1226; background: #fff; color: var(--ink); font: inherit; font-size: 1.2rem; }
+  input:focus { border-color: var(--green); outline: none; }
+  .row { display: flex; gap: 12px; margin-top: 28px; }
+  .tag .btn { padding: 16px; font-size: 1.15rem; }
+  .btn { flex: 1; padding: 12px; border-radius: 999px; border: 0; background: var(--green); color: #fff; font-weight: 800; box-shadow: 0 4px 0 #1c4532; transition: transform .1s; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1c4532; }
+  .btn.ghost { background: #fff; color: var(--green); box-shadow: 0 4px 0 #2e6b4f55; border: 2px solid var(--green); }
+  .err { color: var(--red); font-weight: 600; min-height: 1.4em; margin: 12px 0 0; }
+  #calendar > .err { color: #ffc2b8; }
+
+  /* ---------- calendar layout: box left, sidebar right ---------- */
+  /* the box fills whatever height the header leaves */
+  .grid { height: max(440px, calc(100dvh - 270px)); grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  /* wide: sidebar on the right, growing a little with the screen */
+  @media (min-width: 1100px) {
+    #calendar { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 500px); column-gap: clamp(24px, 2.4vw, 48px); align-items: start; }
+    #calendar .side { grid-column: 2; grid-row: 1 / span 2; max-height: calc(100dvh - 190px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #fbf6ec44 transparent; }
+  }
+  /* tablet: sidebar drops below as two columns */
+  @media (min-width: 700px) and (max-width: 1099px) {
+    .side { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+    .side .slip { margin-top: 0; }
+    .grid { height: max(440px, min(calc(100dvh - 270px), 75vw)); }
+  }
+  @media (max-width: 699px) { .side { margin-top: 40px; } }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; grid-auto-flow: dense; gap: 12px; perspective: 1000px; }
+  .door { position: relative; min-height: 92px; border: 0; padding: 0; background: none; border-radius: 10px; }
+  /* big doors pinned so the other 22 always fill the 6x5 grid exactly */
+  .d24 { grid-area: 1 / 5 / 3 / 7; }
+  .d1 { grid-area: 4 / 1 / 6 / 3; }
+  @media (max-width: 640px) {
+    .box { padding: 22px 14px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; height: auto; gap: 9px; }
+    .d24 { grid-area: 1 / 2 / 3 / 4; }
+    .d1 { grid-area: auto; }
+  }
+
+  /* inside of a door: the chocolate waiting in its paper cup */
+  .inside { position: absolute; inset: 0; border-radius: 10px; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #5b2f1c, #2a140b); box-shadow: inset 0 4px 12px #000a; }
+  .choco { width: min(58%, 70px); aspect-ratio: 1; border-radius: 50%; position: relative;
+    background: radial-gradient(circle at 34% 30%, #b07850 0 8%, #6e4027 30%, #4a2715 65%, #2e170b);
+    box-shadow: 0 0 0 5px #f0dcc0, 0 0 0 7px #d6b98f, 0 3px 6px 7px #0006; }
+  .choco::after { content: ""; position: absolute; inset: 28% 22% auto auto; width: 22%; height: 12%; border-radius: 50%; background: #ffffff40; transform: rotate(35deg); }
+
+  /* the kraft-paper flap with a perforated edge */
+  .flap {
+    position: absolute; inset: 0; border-radius: 10px; display: grid; place-items: center;
+    background:
+      repeating-linear-gradient(115deg, #ffffff0d 0 2px, transparent 2px 7px),
+      linear-gradient(150deg, var(--kraft), var(--kraft-dk));
+    border: 2px dashed #7a552f80; outline: 3px solid var(--kraft-dk); outline-offset: -1px;
+    transform-origin: left center; transition: transform .9s cubic-bezier(.25,.8,.3,1.1), box-shadow .9s;
+    backface-visibility: hidden; box-shadow: 0 3px 0 #7a552f;
+  }
+  .num { font-family: Fraunces, serif; font-weight: 900; font-size: clamp(1.6rem, 4.5vw, 2.4rem); color: var(--cream); text-shadow: 0 2px 0 #7a552f, 0 0 1px #7a552f; }
+  .d24 .num, .d1 .num { font-size: clamp(3rem, 9vw, 5rem); }
+  .door:nth-child(5n+2) .flap { background: repeating-linear-gradient(45deg, #ffffff14 0 6px, transparent 6px 14px), linear-gradient(150deg, #3b8462, var(--green)); outline-color: #1c4532; box-shadow: 0 3px 0 #1c4532; }
+  .door:nth-child(7n+4) .flap { background: repeating-linear-gradient(-45deg, #ffffff22 0 6px, transparent 6px 14px), linear-gradient(150deg, #f6f0e4, #e5d6bd); outline-color: #c9b18c; }
+  .door:nth-child(7n+4) .num { color: var(--red); text-shadow: none; }
+  .d24 .flap { background: radial-gradient(circle at 30% 30%, #f6d58c, var(--gold) 50%, var(--gold-dk)); outline-color: var(--gold-dk); }
+
+  .door.locked { cursor: not-allowed; }
+  .door.locked .flap::after { content: "🔒"; position: absolute; bottom: 6px; right: 8px; font-size: .75rem; opacity: .7; }
+  .door.locked .num { opacity: .65; }
+  .door.ready .flap { animation: wiggle 3.2s ease-in-out infinite; }
+  .door.ready .flap::before { content: "open me!"; position: absolute; top: -10px; right: -8px; font-family: Caveat, cursive; font-weight: 700; font-size: 1rem; background: var(--gold); color: var(--ink); padding: 0 8px; border-radius: 999px; transform: rotate(8deg); box-shadow: 0 2px 0 var(--gold-dk); }
+  .door.ready:hover .flap { transform: rotateY(-14deg); animation: none; }
+  .door.shake .flap { animation: shake .45s; }
+  .door.open .flap { transform: rotateY(-112deg); box-shadow: -8px 0 16px #0005; }
+  .door.open .flap::before { display: none; }
+  @keyframes wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-2.5deg); } 92% { transform: rotate(2.5deg); } }
+  @keyframes shake { 20% { transform: translateX(-4px) rotate(-3deg); } 40% { transform: translateX(4px) rotate(3deg); } 60% { transform: translateX(-3px) rotate(-2deg); } 80% { transform: translateX(2px); } }
+
+  /* ---------- reveal: gift tag ---------- */
+  dialog { border: 0; padding: 0; background: none; overflow: visible; width: calc(100% - 32px); color: var(--ink); }
+  #reveal { max-width: 600px; }
+  dialog::backdrop { background: #3a1e14b0; backdrop-filter: blur(3px); }
+  .gift-tag {
+    position: relative; background: var(--cream); border-radius: 22px; padding: 104px clamp(22px, 4vw, 48px) 34px; text-align: center;
+    box-shadow: 0 20px 50px #0006; animation: tagIn .6s cubic-bezier(.3,1.5,.5,1);
+    background-image: repeating-linear-gradient(0deg, transparent 0 31px, #c0262f12 31px 32px);
+  }
+  .gift-tag .choco { position: absolute; width: 160px; top: -80px; left: calc(50% - 80px); animation: pop .7s .15s cubic-bezier(.3,1.7,.5,1) both; }
+  .stamp { display: inline-block; font-size: 1.3rem; font-family: Fraunces, serif; font-weight: 900; color: var(--red); border: 3px solid var(--red); border-radius: 8px; padding: 2px 12px; transform: rotate(-4deg); letter-spacing: .04em; }
+  .gift-tag p { font-family: Caveat, cursive; font-size: clamp(2rem, 3.4vw, 2.7rem); line-height: 1.12; margin: 20px 0 26px; }
+  .gift-tag .btn { width: 100%; font-size: 1.15rem; padding: 15px; }
+  @keyframes tagIn { from { transform: translateY(40px) rotate(-6deg) scale(.8); opacity: 0; } }
+  @keyframes pop { from { transform: scale(0) rotate(-120deg); } }
+
+  /* found object: badge on an opened door + block on the gift tag */
+  .badge { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; background: var(--cream); box-shadow: 0 2px 0 #0004, 0 0 0 2px var(--r, #cbb48f); }
+  .found { margin: 0 0 26px; padding: 22px; border-radius: 14px; border: 2px dashed var(--r); background: #fff; }
+  .found .em { font-size: 4.6rem; line-height: 1; display: block; animation: pop .7s .5s cubic-bezier(.3,1.7,.5,1) both; }
+  .found b { display: block; font-family: Fraunces, serif; font-size: 1.7rem; margin-top: 8px; }
+  .pill { display: inline-block; margin-top: 6px; padding: 1px 10px; border-radius: 999px; background: var(--r); color: #fff; font-weight: 800; font-size: .8rem; }
+  .pts { font-weight: 800; color: var(--green); margin-left: 8px; font-size: 1.2rem; }
+  .found .pill { font-size: 1rem; padding: 2px 14px; }
+  .r-common { --r: #a08866; } .r-uncommon { --r: #2e8a5f; } .r-rare { --r: #2f6fc0; } .r-epic { --r: #8a3fc0; } .r-legendary { --r: #d98a00; }
+  .found.r-legendary, .found.r-epic { box-shadow: 0 0 24px var(--r); }
+
+  /* ---------- sidebar ---------- */
+  .side h2 { font: 400 1.9rem/1.1 Shrikhand, serif; margin: 0; }
+  .side .hint { margin: 4px 0 0; font-size: 1rem; opacity: .8; }
+
+  /* leaderboard: the top 3 stand on wrapped presents */
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; margin: 22px 0 0; padding-bottom: 6px; border-bottom: 3px solid #0000003d; }
+  .step { text-align: center; min-width: 0; }
+  .step .ava { width: 48px; height: 48px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: var(--paper); box-shadow: 0 0 0 3px var(--wrap), 0 4px 0 3px #0003; }
+  .step.p1 .ava { width: 60px; height: 60px; font-size: 1.9rem; }
+  .step .who-name { display: block; font-weight: 800; font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .step .who-pts { display: block; font-size: .95rem; opacity: .85; margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+  .step.me .who-name { color: var(--gold); }
+  .step.empty { opacity: .4; }
+  .step.empty .ava { background: transparent; box-shadow: 0 0 0 2px #fbf6ec66; }
+  .crown { display: block; font-size: 1.3rem; margin-bottom: -2px; }
+  .present {
+    position: relative; display: grid; place-items: center; border-radius: 3px 3px 0 0;
+    font: 400 1.9rem/1 Shrikhand, serif; color: var(--paper); text-shadow: 2px 2px 0 #0004;
+    background: linear-gradient(90deg, transparent calc(50% - 8px), var(--rib) 0 calc(50% + 8px), transparent 0), var(--wrap);
+  }
+  .present::before { /* lid */
+    content: ""; position: absolute; left: -5px; right: -5px; top: 0; height: 16px; border-radius: 3px;
+    background: linear-gradient(90deg, transparent calc(50% - 8px), var(--rib) 0 calc(50% + 8px), transparent 0), var(--wrap);
+    box-shadow: 0 4px 0 #00000030; filter: brightness(1.08);
+  }
+  .p1 { --wrap: var(--gold); --rib: var(--red); } .p1 .present { height: 116px; }
+  .p2 { --wrap: #c9d1d6; --rib: #2e6b4f; } .p2 .present { height: 84px; }
+  .p3 { --wrap: #c47a3a; --rib: #fbf6ec; } .p3 .present { height: 60px; }
+  .p3 .present { color: var(--paper); }
+
+  .rest { list-style: none; margin: 10px 0 0; padding: 0; }
+  .rest li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px dashed #fbf6ec2e; }
+  .rest li.me { color: var(--gold); font-weight: 800; }
+  .rest .rank { font-weight: 800; opacity: .7; text-align: center; font-variant-numeric: tabular-nums; }
+  .rest .name { overflow-wrap: anywhere; }
+  .rest .meta { display: block; font-size: .9rem; opacity: .75; font-weight: 400; }
+  .rest .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* treasure guide: the packing slip that came in the box */
+  .slip {
+    --z: 9px; position: relative; margin-top: 40px; padding: 30px 22px 30px; background: var(--paper); color: var(--ink);
+    -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--z)) 51% repeat-x,
+                  conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--z)) 51% repeat-x;
+            mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--z)) 51% repeat-x,
+                  conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--z)) 51% repeat-x;
+  }
+  .slip h2 { color: var(--red); }
+  .peek { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+  .peek span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 1.3rem; box-shadow: 0 0 0 2px var(--r); }
+  .peek span.missing { filter: grayscale(1); opacity: .3; box-shadow: 0 0 0 2px #2b1a1226; }
+  .slip .btn { width: 100%; }
+
+  /* the full treasure catalogue */
+  #guide { max-width: 1180px; outline: none; }
+  #reveal, .guide-sheet:focus-visible, .side:focus-visible { outline: none; }
+  .guide-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 36px; }
+  .guide-sheet { background: var(--paper); border-radius: 22px; padding: 0 clamp(18px, 3vw, 40px) clamp(20px, 3vw, 40px); max-height: calc(100dvh - 40px); overflow-y: auto; box-shadow: 0 20px 50px #0006; animation: tagIn .45s cubic-bezier(.3,1.4,.5,1); }
+  .guide-sheet > header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: clamp(20px, 3vw, 36px) 0 14px; background: var(--paper); border-bottom: 2px dashed #2b1a1226; }
+  .guide-sheet h2 { font: 400 clamp(1.9rem, 3.4vw, 2.7rem)/1.05 Shrikhand, serif; color: var(--red); margin: 0; }
+  .guide-sheet header p { margin: 8px 0 0; max-width: 60ch; opacity: .8; }
+  .close { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #2b1a1233; background: #fff; color: var(--ink); font-size: 1.2rem; }
+  .tier { margin-top: 28px; }
+  .tier h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 14px; font-size: 1.3rem; }
+  .tier h3 .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--r); }
+  .tier h3 span { font-weight: 400; font-size: 1rem; opacity: .7; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 14px; }
+  .tcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 20px 14px 16px; border-radius: 16px; background: #fff; text-align: center; border-top: 6px solid var(--r); box-shadow: 0 3px 0 #2b1a1214; }
+  .tcard .big { font-size: 3.4rem; line-height: 1.1; margin-bottom: 8px; }
+  .tcard b { font-size: 1.1rem; line-height: 1.2; }
+  .tcard .val { font-weight: 800; color: var(--green); font-size: 1.05rem; }
+  .tcard .st { font-size: .9rem; opacity: .65; margin-top: 4px; }
+  .tcard.got .st { color: var(--green); opacity: 1; font-weight: 800; }
+  .tcard.missing .big { filter: grayscale(1); opacity: .3; }
+  .tcard.missing b { opacity: .7; }
+  .r-legendary .tcard.got, .r-epic .tcard.got { box-shadow: 0 0 22px color-mix(in srgb, var(--r) 55%, transparent); }
+  .slip .hint { opacity: .7; }
+
+  .confetti { position: fixed; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 10; }
+  @media (max-width: 640px) {
+    main { padding: 18px 16px 32px; }
+    .top { margin-bottom: 62px; }
+    .player { width: 100%; gap: 10px; grid-template-columns: auto minmax(0, 1fr) auto; }
+    .out { grid-column: 1 / -1; padding: 10px; }
+    .avatar { width: 44px; height: 44px; font-size: 1.35rem; }
+    .tag { padding: 30px 14px 20px; }
+    .row { flex-wrap: wrap; }
+    .bow { font-size: 60px; top: -42px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Unbox December</h1>
+      <p class="tagline">One door a day: a chocolate, a little note, and something to find.</p>
+    </div>
+    <div class="player" hidden>
+      <span class="avatar" aria-hidden="true"></span>
+      <div>
+        <span class="pname who"></span>
+        <div class="progress" role="progressbar" aria-label="Doors opened" aria-valuemin="0" aria-valuemax="24"><i></i></div>
+        <span class="psub"><b id="opened">0</b> of 24 doors opened</span>
+      </div>
+      <div class="ppoints"><b id="points">0</b><span>points</span></div>
+      <button class="out logout">Log out</button>
+    </div>
+  </header>
+
+  <form id="auth" class="box tag" hidden>
+    <span class="bow" aria-hidden="true">🎀</span>
+    <div class="card">
+      <h2>To you, from the elves</h2>
+      <p>Join with your name, or log in if you've been here before.</p>
+      <label for="name">Your name</label>
+      <input id="name" autocomplete="username" maxlength="40" required>
+      <label for="pin">PIN <span class="hint-sm">4 to 8 digits, you'll need it to come back</span></label>
+      <input id="pin" type="password" inputmode="numeric" pattern="\d{4,8}" autocomplete="current-password" required>
+      <div class="row">
+        <button class="btn" value="login">Log in</button>
+        <button class="btn ghost" value="join">Join</button>
+      </div>
+      <p class="err" role="alert"></p>
+    </div>
+  </form>
+
+  <section id="calendar" hidden>
+    <div class="box">
+      <span class="bow" aria-hidden="true">🎀</span>
+      <div class="lights" aria-hidden="true"></div>
+      <div class="grid"></div>
+    </div>
+    <p class="err" role="alert"></p>
+    <aside class="side">
+      <section aria-labelledby="lb-title">
+        <h2 id="lb-title">Leaderboard</h2>
+        <p class="hint">Whoever finds the most valuable things wins.</p>
+        <div class="podium"></div>
+        <ol class="rest"></ol>
+      </section>
+      <section class="slip" aria-labelledby="guide-title">
+        <h2 id="guide-title">What's inside</h2>
+        <p class="hint">You've found <b id="kinds"></b> kinds of treasure.</p>
+        <div class="peek" aria-hidden="true"></div>
+        <button class="btn" id="open-guide">See all treasures</button>
+      </section>
+    </aside>
+  </section>
+
+</main>
+
+<dialog id="reveal">
+  <div class="gift-tag">
+    <div class="choco" aria-hidden="true"></div>
+    <span class="stamp"></span>
+    <p></p>
+    <div class="found"><span class="em"></span><b></b><span class="pill"></span><span class="pts"></span></div>
+    <form method="dialog"><button class="btn">Yum! 🍫</button></form>
+  </div>
+</dialog>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-sheet">
+    <header>
+      <div>
+        <h2 id="guide-h">Treasures in the box</h2>
+        <p>Every door hides one of these. Rarer ones turn up less often and are worth more points.</p>
+      </div>
+      <form method="dialog"><button class="close" aria-label="Close">✕</button></form>
+    </header>
+    <div class="guide-body"></div>
+  </div>
+</dialog>
+
+<script>
+// Public by design: the publishable key can only call the advent_* functions (see supabase.sql).
+const db = supabase.createClient('https://cwxqivurtczpmbxuawbn.supabase.co', 'sb_publishable_b1LWqYOpZsGMtFFnYsUz9Q_DKbn2WPC');
+const call = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message); return data; };
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// Classic advent calendar: doors in a scrambled (but fixed) order.
+const ORDER = [7, 19, 2, 13, 24, 5, 16, 10, 1, 21, 8, 14, 3, 18, 11, 23, 6, 15, 20, 4, 12, 22, 9, 17];
+const COLORS = ['#c0262f', '#e8b04b', '#2e6b4f', '#f6d58c', '#ffffff', '#e86a6a'];
+const $ = (s) => document.querySelector(s);
+const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let me = store.get('me'), cal = null;
+
+$('.lights').innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="--c:${COLORS[i % 4]}"></i>`).join('');
+
+function show(id) {
+  for (const s of ['auth', 'calendar']) $('#' + s).hidden = s !== id;
+  $('.player').hidden = id !== 'calendar';
+  $('.avatar').textContent = cal?.name?.[0]?.toUpperCase() ?? '';
+  document.body.dataset.screen = id;
+  document.querySelectorAll('.err').forEach((e) => (e.textContent = ''));
+  document.querySelectorAll('.who').forEach((e) => (e.textContent = cal?.name ?? ''));
+}
+const fail = (e) => (document.querySelector('#auth:not([hidden]) .err, section:not([hidden]) .err').textContent = e.message);
+
+async function load() {
+  if (!me) return show('auth');
+  try { cal = await call('advent_calendar', { p_name: me.name, p_pin: me.pin }); }
+  catch (e) { store.set('me', (me = null)); show('auth'); return fail(e); }
+  show('calendar');
+  updateCount();
+  $('.grid').replaceChildren(...ORDER.map(doorEl));
+  loadBoard();
+  loadGuide();
+}
+function updateCount() {
+  const doors = Object.values(cal.opened);
+  $('#opened').textContent = doors.length;
+  $('.progress i').style.width = `${(doors.length / 24) * 100}%`;
+  $('.progress').setAttribute('aria-valuenow', doors.length);
+  $('#points').textContent = doors.reduce((t, d) => t + d.value, 0);
+}
+
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const isMe = (r) => r.name.toLowerCase() === cal.name.toLowerCase();
+
+async function loadBoard() {
+  let rows;
+  try { rows = await call('advent_leaderboard', {}); } catch (e) { return fail(e); }
+  // podium order on screen: 2nd, 1st, 3rd
+  $('.podium').replaceChildren(...[1, 0, 2].map((i) => {
+    const r = rows[i], el = document.createElement('div');
+    el.className = `step p${i + 1}${r ? (isMe(r) ? ' me' : '') : ' empty'}`;
+    el.innerHTML = `${i === 0 ? '<span class="crown">👑</span>' : ''}<div class="ava">${r?.best ?? '🎁'}</div>
+      <span class="who-name"></span><span class="who-pts">${r ? r.score + ' points' : 'nobody yet'}</span><div class="present">${i + 1}</div>`;
+    el.querySelector('.who-name').textContent = r?.name ?? 'Free spot'; // names are user input: never innerHTML
+    return el;
+  }));
+  $('.rest').replaceChildren(...rows.slice(3).map((r, i) => {
+    const li = document.createElement('li');
+    if (isMe(r)) li.className = 'me';
+    li.innerHTML = `<span class="rank">${i + 4}</span><span><span class="name"></span><span class="meta">${r.best ?? ''} ${r.found} found</span></span><span class="score">${r.score}</span>`;
+    li.querySelector('.name').textContent = r.name;
+    return li;
+  }));
+}
+
+let catalog;
+async function loadGuide() {
+  try { catalog ??= await call('advent_items', {}); } catch (e) { return fail(e); }
+  const have = {};
+  for (const d of Object.values(cal.opened)) have[d.item] = (have[d.item] ?? 0) + 1;
+  const byValue = catalog.slice().reverse();
+  $('#kinds').textContent = `${byValue.filter((it) => have[it.item]).length} of ${catalog.length}`;
+  $('.peek').innerHTML = byValue.map((it) => `<span class="r-${it.rarity}${have[it.item] ? '' : ' missing'}">${it.emoji}</span>`).join('');
+  $('.guide-body').innerHTML = ['legendary', 'epic', 'rare', 'uncommon', 'common'].map((t) => {
+    const items = byValue.filter((it) => it.rarity === t);
+    if (!items.length) return '';
+    return `<section class="tier r-${t}"><h3><i class="dot"></i>${cap(t)} <span>${items[0].chance}% chance per door, each</span></h3>
+      <div class="cards">${items.map((it) => `<div class="tcard ${have[it.item] ? 'got' : 'missing'}">
+        <span class="big">${it.emoji}</span><b>${it.item}</b><span class="val">${it.value} points</span>
+        <span class="st">${have[it.item] ? `You have ${have[it.item]}` : 'Not found yet'}</span></div>`).join('')}</div></section>`;
+  }).join('');
+}
+
+function doorEl(day) {
+  const b = document.createElement('button');
+  const state = cal.opened[day] ? 'open' : day <= cal.unlocked_through ? 'ready' : 'locked';
+  b.className = `door d${day} ${state}`;
+  b.setAttribute('aria-label', `Day ${day}, ${state === 'locked' ? 'locked' : state === 'open' ? 'opened, show message' : 'ready to open'}`);
+  const d = cal.opened[day];
+  b.innerHTML = `<span class="inside"><span class="choco"></span>${d ? `<span class="badge r-${d.rarity}" title="${d.item}">${d.emoji}</span>` : ''}</span><span class="flap"><span class="num">${day}</span></span>`;
+  b.onclick = () => openDoor(day, b);
+  return b;
+}
+
+async function openDoor(day, el) {
+  if (el.classList.contains('locked')) {
+    el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 450);
+    return fail(new Error(`Patience! Door ${day} opens on December ${day}.`));
+  }
+  if (cal.opened[day]) return reveal(day);
+  el.className = `door d${day} shake`;
+  try { cal.opened[day] = await call('advent_open_door', { p_name: me.name, p_pin: me.pin, p_day: day }); }
+  catch (e) { el.className = `door d${day} ready`; return fail(e); }
+  updateCount();
+  await wait(motion ? 450 : 0);
+  el.replaceWith((el = doorEl(day)));
+  el.classList.replace('open', 'ready'); // start closed, then swing open
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.replace('ready', 'open')));
+  await wait(motion ? 500 : 0);
+  confetti(el, ['epic', 'legendary'].includes(cal.opened[day].rarity) ? 160 : 60);
+  await wait(motion ? 350 : 0);
+  reveal(day);
+  loadBoard();
+  loadGuide();
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function reveal(day) {
+  $('#reveal .stamp').textContent = `DEC ${day}`;
+  const d = cal.opened[day];
+  $('#reveal p').textContent = d.message;
+  $('#reveal .found').className = `found r-${d.rarity}`;
+  $('#reveal .found .em').textContent = d.emoji;
+  $('#reveal .found b').textContent = d.item;
+  $('#reveal .found .pill').textContent = cap(d.rarity);
+  $('#reveal .found .pts').textContent = `+${d.value} points`;
+  $('#reveal').showModal();
+}
+
+function confetti(from, n) {
+  if (!motion) return;
+  const r = from.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i');
+    c.className = 'confetti';
+    c.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${COLORS[i % COLORS.length]}`;
+    document.body.append(c);
+    const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 220;
+    c.animate([
+      { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+      { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 260}px) rotate(${Math.random() * 900}deg)`, opacity: 0 },
+    ], { duration: 1200 + Math.random() * 800, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => c.remove();
+  }
+}
+
+$('#auth').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const creds = { name: $('#name').value.trim(), pin: $('#pin').value };
+  try { if (ev.submitter.value === 'join') await call('advent_join', { p_name: creds.name, p_pin: creds.pin }); }
+  catch (e) { return fail(e); }
+  store.set('me', (me = creds));
+  load();
+};
+$('#open-guide').onclick = () => $('#guide').showModal();
+// click outside a popup closes it
+// (block body on purpose: an onclick returning false would cancel the Yum/close buttons)
+document.querySelectorAll('dialog').forEach((d) => (d.onclick = (e) => { if (e.target === d) d.close(); }));
+document.querySelectorAll('.logout').forEach((b) => (b.onclick = () => { store.set('me', (me = null)); show('auth'); }));
+
+load();
+</script>
+</body>
+</html>
